@@ -1,0 +1,138 @@
+# syntax=docker/dockerfile:1
+# -----------------------------------------------------------------------------
+# Android builder image for element-x-android.
+#
+# Build the required local artifacts first:
+#   ./.docker/prepare_dl.sh
+#
+# Then build the image:
+#   ./.docker/build_image_android_37.sh
+#
+# The project source is NOT copied into the image. It is mounted at runtime at
+# /home/mr_robot/Desktop/Git/element-x-android by the app build command.
+#
+# Versions are taken from the checked-out repository:
+#   - JDK 21 (Versions.JAVA_VERSION = 21, CI uses Temurin 21)
+#   - Android SDK Platform 37.1 (COMPILE_SDK = 37, COMPILE_SDK_MINOR = 1)
+#   - Android SDK Build-Tools 37.0.0 (BUILD_TOOLS_VERSION)
+#   - Gradle 9.9.4 (gradle/wrapper/gradle-wrapper.properties)
+#   - Android Gradle Plugin 9.5.3 (gradle/libs.versions.toml)
+#
+# Do NOT use romrobotics/android_app_builder:ubuntu22.04 as the base image:
+# it is 21.6 GB, ships only JDK 25 (project needs Java toolchain 21),
+# Platform android-37.0 / Build-Tools 36.0.0 (project needs android-37.1),
+# old cmdline-tools 10.0, and lacks gcc/g++/make/gradle.
+#
+# Build-Tools: 37.0.0 is Versions.BUILD_TOOLS_VERSION (release scripts), while
+# AGP 9.5.3 defaults to and auto-installs Build-Tools 36.0.0 unless present.
+# Both are preinstalled so the SDK stays read-only (root-owned) for mr_robot.
+# -----------------------------------------------------------------------------
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG ANDROID_CMDLINE_TOOLS=17093898
+ARG ANDROID_PLATFORM=android-37.1
+ARG ANDROID_BUILD_TOOLS=37.0.0
+ARG ANDROID_BUILD_TOOLS_AGP=36.0.0
+ARG GRADLE_VERSION=9.9.4
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LANGUAGE=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    ANDROID_HOME=/opt/android-sdk \
+    ANDROID_PLATFORM=${ANDROID_PLATFORM} \
+    ANDROID_BUILD_TOOLS=${ANDROID_BUILD_TOOLS} \
+    ANDROID_CMDLINE_TOOLS=${ANDROID_CMDLINE_TOOLS} \
+    GRADLE_VERSION=${GRADLE_VERSION} \
+    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
+    GRADLE_HOME=/opt/gradle/gradle-${GRADLE_VERSION}
+
+ENV PATH=${GRADLE_HOME}/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:${JAVA_HOME}/bin:${PATH}
+
+# ---- 1. Base tools, Python (docs TOC), and OpenJDK 21 -----------------------
+RUN set -eux; \
+    apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 \
+        -o Acquire::http::Timeout=120 update; \
+    apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 \
+        -o Acquire::http::Timeout=120 install -y --no-install-recommends \
+        ca-certificates curl wget git unzip zip file \
+        python3 python3-pip \
+        build-essential \
+        openjdk-21-jdk-headless; \
+    rm -rf /var/lib/apt/lists/*; \
+    test -x "${JAVA_HOME}/bin/java"; \
+    java -version
+
+# ---- 2. Android SDK command-line tools from .docker/dl ----------------------
+COPY dl/android/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip /tmp/cmdline-tools.zip
+
+RUN set -eux; \
+    mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"; \
+    unzip -q /tmp/cmdline-tools.zip -d "${ANDROID_SDK_ROOT}/cmdline-tools"; \
+    mv "${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools" \
+       "${ANDROID_SDK_ROOT}/cmdline-tools/latest"; \
+    rm -f /tmp/cmdline-tools.zip; \
+    test -x "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"; \
+    (yes || true) | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses >/dev/null; \
+    sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" \
+        "platform-tools" \
+        "platforms;${ANDROID_PLATFORM}" \
+        "build-tools;${ANDROID_BUILD_TOOLS}" \
+        "build-tools;${ANDROID_BUILD_TOOLS_AGP}"; \
+    chmod -R a+rX "${ANDROID_SDK_ROOT}"; \
+    test -f "${ANDROID_SDK_ROOT}/platforms/${ANDROID_PLATFORM}/android.jar"; \
+    test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}/aapt2"; \
+    test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_AGP}/aapt2"; \
+    test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
+
+# ---- 3. Gradle distribution from .docker/dl --------------------------------
+COPY dl/gradle-dist/gradle-${GRADLE_VERSION}-bin.zip /tmp/gradle.zip
+
+RUN set -eux; \
+    mkdir -p /opt/gradle; \
+    unzip -q /tmp/gradle.zip -d /opt/gradle; \
+    rm -f /tmp/gradle.zip; \
+    test -x "/opt/gradle/gradle-${GRADLE_VERSION}/bin/gradle"; \
+    ln -sf "/opt/gradle/gradle-${GRADLE_VERSION}/bin/gradle" /usr/local/bin/gradle; \
+    gradle --version | head -n 20
+
+# ---- 4. Shell environment --------------------------------------------------
+RUN printf '%s\n' \
+        "export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" \
+        "export ANDROID_SDK_ROOT=/opt/android-sdk" \
+        "export ANDROID_HOME=/opt/android-sdk" \
+        "export GRADLE_HOME=/opt/gradle/gradle-${GRADLE_VERSION}" \
+        "export PATH=\"${GRADLE_HOME}/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:\$JAVA_HOME/bin:\$PATH\"" \
+        > /etc/profile.d/element-x-android-env.sh; \
+    chmod 0644 /etc/profile.d/element-x-android-env.sh
+
+# ---- 5. Unprivileged user mr_robot with uid/gid 1000 + workspace -----------
+RUN set -eux; \
+    existing_user="$(getent passwd "${USER_UID}" | cut -d: -f1 || true)"; \
+    if [ -n "${existing_user}" ] && [ "${existing_user}" != "mr_robot" ]; then \
+        userdel -r "${existing_user}" 2>/dev/null || true; \
+    fi; \
+    existing_group="$(getent group "${USER_GID}" | cut -d: -f1 || true)"; \
+    if [ -n "${existing_group}" ] && [ "${existing_group}" != "mr_robot" ]; then \
+        groupdel "${existing_group}" 2>/dev/null || true; \
+    fi; \
+    if ! getent group "${USER_GID}" >/dev/null 2>&1; then \
+        groupadd --gid "${USER_GID}" mr_robot; \
+    fi; \
+    if ! id -u mr_robot >/dev/null 2>&1; then \
+        useradd --create-home --uid "${USER_UID}" --gid "${USER_GID}" \
+            --shell /bin/bash mr_robot; \
+    fi; \
+    install -d -o "${USER_UID}" -g "${USER_GID}" -m 0755 \
+        /home/mr_robot/Desktop/Git/element-x-android; \
+    chown -R "${USER_UID}:${USER_GID}" /home/mr_robot; \
+    git config --system --add safe.directory \
+        /home/mr_robot/Desktop/Git/element-x-android
+
+USER mr_robot
+WORKDIR /home/mr_robot/Desktop/Git/element-x-android
+CMD ["bash"]

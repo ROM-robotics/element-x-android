@@ -112,3 +112,7 @@ lint/tmp/
 .DS_Store
 
 checkouts/**
+
+# Docker build downloads and caches (keep the directory placeholder)
+.docker/dl/*
+!.docker/dl/.gitkeep

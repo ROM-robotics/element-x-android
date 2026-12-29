@@ -1,0 +1,7 @@
+# Docker build context is .docker/; keep caches and temporary files out.
+dl/gradle-home
+dl/gradle-cache
+dl/**/*.part
+dl/**/*.tmp
+myanmar_readme
+**/*.md

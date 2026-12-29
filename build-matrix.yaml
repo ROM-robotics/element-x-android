@@ -1,0 +1,69 @@
+version: 1
+
+app:
+  name: element-x-android
+  application_id: io.element.android.x
+  version_name: "26.12.3"
+  gradle_wrapper: "9.9.4"
+  android_gradle_plugin: "9.5.3"
+  kotlin: "2.5.0"
+
+defaults:
+  jdk: "21"
+  android_cmdline_tools: "17093898"
+  android_platform: "android-37.1"
+  android_build_tools: "37.0.0"
+  android_build_tools_agp_default: "36.0.0"
+  android_min_sdk_foss: 24
+  android_min_sdk_enterprise: 33
+  android_target_sdk: 37
+  compose_bom: "2026.12.00"
+  matrix_rust_sdk: "26.12.17"
+  gradle_jvmargs: "-Xmx8g -Dfile.encoding=UTF-8 -XX:+UseG1GC"
+  packager: gradle
+  docker_image: romrobotics/element-x-android_builder:android
+  dockerfile: .docker/Dockerfile.android
+
+targets:
+  - id: android-apk
+    os: ubuntu-24.04
+    arch: x86_64
+    tool: gradle
+    jdk: "21"
+    gradle: "9.9.4"
+    android_gradle_plugin: "9.5.3"
+    kotlin: "2.5.0"
+    android_platform: "android-37.1"
+    android_build_tools: "37.0.0"
+    android_build_tools_agp_default: "36.0.0"
+    android_min_sdk_foss: 24
+    android_min_sdk_enterprise: 33
+    android_target_sdk: 37
+    flavors:
+      - gplay
+      - fdroid
+    build_types:
+      - debug
+      - release
+      - nightly
+    abis:
+      - armeabi-v7a
+      - x86
+      - arm64-v8a
+      - x86_64
+    universal_apk: true
+    outputs:
+      - build/android/
+      - app/build/outputs/apk/
+      - app/build/outputs/bundle/
+    tasks:
+      - ":app:assembleGplayDebug"
+      - ":app:assembleFdroidDebug"
+      - ":app:assembleGplayRelease"
+      - ":app:assembleFdroidRelease"
+      - ":app:bundleGplayRelease"
+      - ":app:assembleGplayNightly"
+    script: .docker/build_app_android_37.sh
+    build_image_script: .docker/build_image_android_37.sh
+    prepare_script: .docker/prepare_dl.sh
+    packaging: gradle_apk_aab

@@ -1,0 +1,134 @@
+version: 1
+
+app:
+  name: element-x-android
+  module: app
+  application_id: io.element.android.x
+  version_name: "26.12.3"
+  version_code: 20261203
+  java_language_version: 21
+  min_sdk_foss: 24
+  min_sdk_enterprise: 33
+  target_sdk: 37
+  compile_sdk: 37
+  compile_sdk_minor: 1
+  source: plugins/src/main/kotlin/Versions.kt
+
+build:
+  system: gradle
+  gradle_wrapper: "9.9.4"
+  gradle_wrapper_distribution: "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
+  gradle_wrapper_sha256: "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b"
+  android_gradle_plugin: "9.5.3"
+  kotlin: "2.5.0"
+  jdk: "21"
+  jdk_package: openjdk-21-jdk-headless
+  gradle_jvmargs: "-Xmx8g -Dfile.encoding=UTF-8 -XX:+UseG1GC"
+  generator: gradle
+  build_types:
+    - debug
+    - release
+    - nightly
+  flavors:
+    - gplay
+    - fdroid
+  enterprise_flag: "-Pelement.enterprise=true"
+  foss_flag: "-Pelement.enterprise=false"
+  warnings_as_errors_property: "-PallWarningsAsErrors=true"
+
+android:
+  base_os: ubuntu-24.04
+  sdk_root: /opt/android-sdk
+  cmdline_tools: "17093898"
+  platform: android-37.1
+  build_tools: "37.0.0"
+  build_tools_agp_default: "36.0.0"
+  build_tools_note: "Versions.kt has 37.0.0 for release scripts; AGP 9.5.3 defaults to 36.0.0, so the image preinstalls both."
+  platform_tools: true
+  ndk: null
+  ndk_note: "Normal APK build uses prebuilt sdk-android AAR from Maven; NDK is only needed for optional local matrix-rust-sdk builds."
+  abis:
+    - armeabi-v7a
+    - x86
+    - arm64-v8a
+    - x86_64
+  universal_apk: true
+  aab_abi_splits: false
+
+docker:
+  builder_image: romrobotics/element-x-android_builder:android
+  dockerfile: .docker/Dockerfile.android
+  build_image_script: .docker/build_image_android_37.sh
+  build_app_script: .docker/build_app_android_37.sh
+  prepare_downloads_script: .docker/prepare_dl.sh
+  user: mr_robot
+  uid: 1000
+  gid: 1000
+  workspace: /home/mr_robot/Desktop/Git/element-x-android
+  downloads:
+    android_cmdline_tools: .docker/dl/android/commandlinetools-linux-17093898_latest.zip
+    gradle_distribution: .docker/dl/gradle-dist/gradle-9.9.4-bin.zip
+  gradle_cache: .docker/dl/gradle-home
+
+libraries:
+  matrix_rust_sdk:
+    maven_coordinate: "org.matrix.rustcomponents:sdk-android:26.12.17"
+    local_aar_path: libraries/rustsdk/matrix-rust-sdk.aar
+    local_build_requires_ndk: true
+  compose_bom: "2026.12.00"
+  metro: "1.6.1"
+  appyx: "1.7.1"
+  molecule: "2.3.0"
+  sqldelight: "2.4.1"
+  androidx_core: "1.19.1"
+  coroutines: "1.11.0"
+  maplibre_compose: "0.20.0"
+  element_call_bom: "0.2.0"
+  firebase_bom: "35.2.0"
+  sentry_android: "8.67.0"
+  coil: "3.7.0"
+
+test_and_quality:
+  unit_tests: "gradle test"
+  lint: "gradle lint"
+  detekt: "gradle detektFull --continue"
+  ktlint_check: "gradle ktlintCheck --continue"
+  ktlint_format: "gradle ktlintFormat"
+  docs_check: "gradle checkDocs"
+  docs_toc: "gradle generateDocsToc"
+  quality_script: tools/quality/check.sh
+  python_for_docs_toc: python3
+
+external_services:
+  map_tiler:
+    env_vars:
+      - ELEMENT_ANDROID_MAPTILER_API_KEY
+      - ELEMENT_ANDROID_MAPTILER_LIGHT_MAP_ID
+      - ELEMENT_ANDROID_MAPTILER_DARK_MAP_ID
+    required: false
+  sentry:
+    env_vars:
+      - ELEMENT_ANDROID_SENTRY_DSN
+      - ELEMENT_SDK_SENTRY_DSN
+      - ELEMENT_CALL_SENTRY_DSN
+    required: false
+  element_call:
+    env_vars:
+      - ELEMENT_CALL_POSTHOG_API_HOST
+      - ELEMENT_CALL_POSTHOG_API_KEY
+      - ELEMENT_CALL_RAGESHAKE_URL
+    required: false
+  maven_repositories:
+    - https://maven-central.storage-download.googleapis.com/maven2/
+    - https://dl.google.com/dl/android/maven2/
+    - https://repo1.maven.org/maven2/
+    - https://jitpack.io
+    - https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/
+
+known_notes:
+  - item: Enterprise submodule
+    detail: "enterprise/ is an optional private git submodule; when absent the build is FOSS automatically."
+  - item: Release signing
+    detail: "app/build.gradle.kts uses the debug signingConfig for the local release build type; production signing is handled by CI secrets."
+  - item: Local Rust SDK
+    detail: "Dropping libraries/rustsdk/matrix-rust-sdk.aar overrides Maven sdk-android; building it locally requires NDK, cargo-ndk and Rust Android targets."
