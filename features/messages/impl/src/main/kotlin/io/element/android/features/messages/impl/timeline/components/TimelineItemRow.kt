@@ -32,6 +32,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.TimelineRoomInfo
 import io.element.android.features.messages.impl.timeline.components.event.TimelineItemEventContentView
@@ -91,6 +92,8 @@ internal fun TimelineItemRow(
     onJoinCallClick: (isAudioCall: Boolean) -> Unit,
     onSwipeToReply: (TimelineItem.Event) -> Unit,
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
+    aiReplyTranslations: Map<String, AIReplyTranslationState> = emptyMap(),
+    aiReplySpeakingItemKey: String? = null,
     modifier: Modifier = Modifier,
     animateSizeChanges: Boolean = true,
     eventContentView: @Composable (TimelineItem.Event, Modifier, (ContentAvoidingLayoutData) -> Unit) -> Unit =
@@ -107,6 +110,11 @@ internal fun TimelineItemRow(
                 eventSink = eventSink,
                 modifier = contentModifier,
                 onContentLayoutChange = onContentLayoutChange,
+                isAiReply = event.isAIReply,
+                aiReplyTranslationState = aiReplyTranslations[event.id.value] ?: AIReplyTranslationState.Idle,
+                isAiSpeaking = aiReplySpeakingItemKey == event.id.value,
+                onTranslateAiReply = { eventSink(TimelineEvent.TranslateAIReply(event.id)) },
+                onToggleAiReplySpeech = { eventSink(TimelineEvent.ToggleAIReplySpeech(event.id)) },
             )
         },
 ) {

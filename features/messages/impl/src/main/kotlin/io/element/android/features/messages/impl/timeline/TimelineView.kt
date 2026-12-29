@@ -310,6 +310,8 @@ fun TimelineView(
                         onSwipeToReply = onSwipeToReply,
                         onJoinCallClick = onJoinCallClick,
                         eventSink = state.eventSink,
+                        aiReplyTranslations = state.aiReplyTranslations,
+                        aiReplySpeakingItemKey = state.aiReplySpeakingItemKey,
                     )
                 }
             }

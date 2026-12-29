@@ -336,6 +336,7 @@ class MessageComposerPresenterSlashCommandTest {
         emojiPickerPresenterFactory = fakeEmojiPickerPresenterFactory(),
         getRecentEmojis = EmptyGetRecentEmojis,
         addRecentEmoji = { Result.success(Unit) },
+        burmeseAsrPresenter = fakeBurmeseAsrPresenter(),
     ).apply {
         isTesting = true
         showTextFormatting = isRichTextEditorEnabled

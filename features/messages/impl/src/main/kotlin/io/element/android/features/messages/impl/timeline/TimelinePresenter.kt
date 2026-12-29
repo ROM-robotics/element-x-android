@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
+import io.element.android.features.burmeseasr.api.BurmeseAiReplyService
 import io.element.android.features.location.api.live.ActiveLiveLocationShareManager
 import io.element.android.features.messages.impl.MessagesNavigator
 import io.element.android.features.messages.impl.R
@@ -34,6 +36,7 @@ import io.element.android.features.messages.impl.timeline.factories.TimelineItem
 import io.element.android.features.messages.impl.timeline.factories.TimelineItemsFactoryConfig
 import io.element.android.features.messages.impl.timeline.model.NewEventState
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemTextBasedContent
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemReadMarkerModel
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemTypingNotificationModel
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionEvent
@@ -80,6 +83,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -118,8 +122,12 @@ class TimelinePresenter(
     private val clipboardHelper: ClipboardHelper,
     private val toastHelper: ToastHelper,
     private val appPreferencesStore: AppPreferencesStore,
+    private val burmeseAiReplyService: BurmeseAiReplyService,
 ) : Presenter<TimelineState> {
     private val tag = "TimelinePresenter"
+    private val aiReplyAutoStartTimeMillis = System.currentTimeMillis()
+    private val knownAIReplyIds = mutableSetOf<String>()
+    private var isInitialTimelineLoad = true
 
     @AssistedFactory
     interface Factory {
@@ -203,6 +211,17 @@ class TimelinePresenter(
         val areTimelineAnimationsEnabled by remember { featureFlagService.isFeatureEnabledFlow(FeatureFlags.TimelineAnimations) }.collectAsState(false)
 
         val timelineProtectionState = timelineProtectionPresenter.present()
+        val burmeseAiReplyState by burmeseAiReplyService.state.collectAsState()
+
+        LaunchedEffect(Unit) {
+            burmeseAiReplyService.notices.collect { notice ->
+                if (notice.isError) {
+                    toastHelper.show(notice.messageRes)
+                } else {
+                    snackbarDispatcher.post(SnackbarMessage(notice.messageRes))
+                }
+            }
+        }
 
         fun handleEvent(event: TimelineEvent) {
             when (event) {
@@ -368,6 +387,24 @@ class TimelinePresenter(
                         focusedEventId = event.focusedEvent,
                     )
                 }
+                is TimelineEvent.TranslateAIReply -> {
+                    val item = timelineItems.firstOrNull { it is TimelineItem.Event && it.id == event.itemId } as? TimelineItem.Event ?: return
+                    if (!item.isAIReply) return
+                    val body = (item.content as? TimelineItemTextBasedContent)?.body ?: return
+                    burmeseAiReplyService.translate(item.id.value, body, autoSpeak = true)
+                }
+                is TimelineEvent.ToggleAIReplySpeech -> {
+                    val item = timelineItems.firstOrNull { it is TimelineItem.Event && it.id == event.itemId } as? TimelineItem.Event ?: return
+                    val key = item.id.value
+                    val serviceState = burmeseAiReplyService.state.value
+                    if (serviceState.speakingItemKey == key) {
+                        burmeseAiReplyService.stopSpeech()
+                        return
+                    }
+                    val translation = (serviceState.translations[key] as? AIReplyTranslationState.Loaded)?.translation ?: return
+                    val body = (item.content as? TimelineItemTextBasedContent)?.body ?: return
+                    burmeseAiReplyService.toggleSpeech(key, translation, body)
+                }
                 is TimelineEvent.ValidateMedia -> {
                     timelineProtectionState.eventSink(TimelineProtectionEvent.ValidateContent(event.mediaSources, event.validationState))
                 }
@@ -388,6 +425,7 @@ class TimelinePresenter(
                 .onEach { (newTimelineItems, newStructureVersion) ->
                     timelineItems = newTimelineItems
                     timelineItemsStructureVersion = newStructureVersion
+                    scheduleAIReplyTranslations(newTimelineItems)
                     analyticsService.run {
                         finishLongRunningTransaction(DisplayFirstTimelineItems)
                         finishLongRunningTransaction(OpenRoom)
@@ -535,8 +573,32 @@ class TimelinePresenter(
             useNewTimelineEventRenderer = useNewTimelineEventRenderer,
             timelineFontScale = timelineFontScale,
             areTimelineAnimationsEnabled = areTimelineAnimationsEnabled,
+            aiReplyTranslations = burmeseAiReplyState.translations,
+            aiReplySpeakingItemKey = burmeseAiReplyState.speakingItemKey,
             eventSink = ::handleEvent,
         )
+    }
+
+    private fun scheduleAIReplyTranslations(timelineItems: List<TimelineItem>) {
+        val aiReplies = timelineItems
+            .filterIsInstance<TimelineItem.Event>()
+            .filter { it.isAIReply }
+            .sortedBy { it.sentTimeMillis }
+
+        if (isInitialTimelineLoad) {
+            knownAIReplyIds.addAll(aiReplies.map { it.id.value })
+            isInitialTimelineLoad = false
+            return
+        }
+
+        val autoReplyCutoff = aiReplyAutoStartTimeMillis - 2_000L
+        aiReplies.forEach { item ->
+            val key = item.id.value
+            if (!knownAIReplyIds.add(key)) return@forEach
+            if (item.sentTimeMillis < autoReplyCutoff) return@forEach
+            val body = (item.content as? TimelineItemTextBasedContent)?.body ?: return@forEach
+            burmeseAiReplyService.translate(key, body, autoSpeak = true)
+        }
     }
 
     private suspend fun focusOnEvent(

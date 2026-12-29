@@ -9,6 +9,7 @@
 package io.element.android.features.messages.impl.messagecomposer
 
 import androidx.compose.runtime.Stable
+import io.element.android.features.burmeseasr.api.BurmeseAsrState
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.emoji.api.picker.EmojiPickerState
 import io.element.android.libraries.textcomposer.mentions.ResolvedSuggestion
@@ -32,6 +33,7 @@ data class MessageComposerState(
     val resolveAtRoomMentionDisplay: () -> TextDisplay,
     val slashCommandAction: AsyncAction<Unit>,
     val eventSink: (MessageComposerEvent) -> Unit,
+    val burmeseAsrState: BurmeseAsrState? = null,
 )
 
 sealed interface ComposerEmojiPickerState {

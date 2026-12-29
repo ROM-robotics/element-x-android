@@ -88,6 +88,62 @@ libraries:
   sentry_android: "8.67.0"
   coil: "3.7.0"
 
+features:
+  burmeseasr:
+    modules:
+      - features/burmeseasr/api
+      - features/burmeseasr/impl
+    messages_impl_dependency: features:burmeseasr:api
+    asr_models:
+      - AndroidSpeech
+      - GeminiTranscribe
+      - OpenAiTranscribe
+      - OpenCodeTranscribe
+    android_speech:
+      engine: android.speech.SpeechRecognizer
+      language: en-US
+      on_device_api_min: 33
+      fallback_extra: EXTRA_PREFER_OFFLINE
+    cloud_endpoints:
+      gemini_interactions: "https://generativelanguage.googleapis.com/v1beta/interactions"
+      openai_transcription: "https://api.openai.com/v1/audio/transcriptions"
+      opencode_transcription: "https://opencode.ai/inference/openai/v1/audio/transcriptions"
+      openai_chat: "https://api.openai.com/v1/chat/completions"
+      opencode_chat: "https://opencode.ai/inference/openai/v1/chat/completions"
+    models_in_code:
+      gemini_transcription:
+        - gemini-transcribe-1
+        - gemini-3.5-transcribe
+      gemini_translation:
+        - gemini-flash-lite-latest
+        - gemini-3.5-flash-lite
+        - gemini-3.1-flash-lite
+      gemini_tts:
+        - gemini-3.8-flash-tts
+      gemini_tts_voice: Kore
+      openai_transcription: gpt-transcribe
+      opencode_transcription: gpt-transcribe
+      openai_translation:
+        - gpt-5.4-mini
+        - gpt-5.6-luna
+        - gpt-6-luna
+      opencode_translation:
+        - glm-5.3-flash
+        - minimax-m3.1-flash
+        - deepseek-v4.1-flash
+    audio_recording:
+      cloud_format: WAV PCM16 mono 16 kHz
+      android_api: android.media.AudioRecord
+    key_storage:
+      store: CloudKeyStore
+      encryption: Android Keystore AES/GCM
+    fallback_tts:
+      engine: android.speech.tts.TextToSpeech
+      language: en-US
+    ai_reply_detection: "TimelineItem.Event.isAIReply (incoming reply to !ai message)"
+    reply_translation: sequential queue with provider fallback and in-memory cache
+    reply_speech: sequential chunk queue with Gemini TTS and Android TTS fallback
+
 test_and_quality:
   unit_tests: "gradle test"
   lint: "gradle lint"

@@ -9,6 +9,7 @@
 package io.element.android.features.messages.impl.timeline
 
 import androidx.compose.runtime.Immutable
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.ResolveVerifiedUserSendFailureState
 import io.element.android.features.messages.impl.timeline.components.MessageShieldData
 import io.element.android.features.messages.impl.timeline.model.NewEventState
@@ -46,6 +47,8 @@ data class TimelineState(
     // Multiplier applied to the timeline text. 1f is the regular app size.
     val timelineFontScale: Float,
     val areTimelineAnimationsEnabled: Boolean,
+    val aiReplyTranslations: Map<String, AIReplyTranslationState> = emptyMap(),
+    val aiReplySpeakingItemKey: String? = null,
     val eventSink: (TimelineEvent) -> Unit,
 ) {
     private val lastTimelineEvent = timelineItems.firstOrNull { it is TimelineItem.Event } as? TimelineItem.Event

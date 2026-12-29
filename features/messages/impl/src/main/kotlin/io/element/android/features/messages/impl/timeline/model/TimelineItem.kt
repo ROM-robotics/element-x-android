@@ -42,10 +42,12 @@ import io.element.android.libraries.matrix.api.timeline.item.ThreadSummary
 import io.element.android.libraries.matrix.api.timeline.item.TimelineItemDebugInfo
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
 import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
+import io.element.android.libraries.matrix.api.timeline.item.event.MessageContent
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageShield
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageShieldProvider
 import io.element.android.libraries.matrix.api.timeline.item.event.ProfileDetails
 import io.element.android.libraries.matrix.api.timeline.item.event.SendHandleProvider
+import io.element.android.libraries.matrix.api.timeline.item.event.TextMessageType
 import io.element.android.libraries.matrix.api.timeline.item.event.TimelineItemDebugInfoProvider
 import io.element.android.libraries.matrix.api.timeline.item.event.TimelineItemEventOrigin
 import io.element.android.libraries.matrix.api.timeline.item.event.getDisambiguatedDisplayName
@@ -130,6 +132,29 @@ sealed interface TimelineItem {
         val isTextMessage: Boolean = content is TimelineItemTextBasedContent
 
         val isSticker: Boolean = content is TimelineItemStickerContent
+
+        /**
+         * True for an incoming bot reply to a message that invoked `!ai <prompt>`.
+         * The bot attaches a Matrix reply relation to every chunk of its `!ai` responses.
+         */
+        val isAIReply: Boolean = if (isMine) {
+            false
+        } else {
+            val reply = inReplyTo as? InReplyToDetails.Ready
+            val replyContent = reply?.eventContent as? MessageContent
+            val replyText = replyContent?.type as? TextMessageType
+            val replyBody = replyText?.body?.trim().orEmpty()
+            reply != null &&
+                reply.senderId != senderId &&
+                replyContent != null &&
+                replyText != null &&
+                (
+                    replyBody == "!ai" ||
+                        replyBody.startsWith("!ai ") ||
+                        replyBody.startsWith("!ai\n") ||
+                        replyBody.startsWith("!ai\t")
+                    )
+        }
 
         val isRemote = eventId != null
 

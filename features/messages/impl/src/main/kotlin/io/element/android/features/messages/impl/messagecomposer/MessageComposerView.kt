@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import io.element.android.features.burmeseasr.api.BurmeseAsrEvent
+import io.element.android.features.burmeseasr.api.BurmeseAsrSheet
 import io.element.android.features.messages.api.timeline.voicemessages.composer.VoiceMessageComposerEvent
 import io.element.android.features.messages.api.timeline.voicemessages.composer.VoiceMessageComposerState
 import io.element.android.features.messages.api.timeline.voicemessages.composer.VoiceMessageComposerStatePreviewParam
@@ -119,6 +121,9 @@ internal fun MessageComposerView(
         voiceMessageState.eventSink(VoiceMessageComposerEvent.PlayerEvent(event))
     }
 
+    var showBurmeseAsrSheet by remember { mutableStateOf(false) }
+    val burmeseAsrState = state.burmeseAsrState
+
     TextComposer(
         modifier = modifier,
         state = state.textEditorState,
@@ -142,7 +147,23 @@ internal fun MessageComposerView(
         onTyping = ::onTyping,
         onSelectRichContent = ::sendUri,
         onAddEmoji = onToggleEmojiPicker,
+        onOpenBurmeseAsr = burmeseAsrState?.let {
+            { showBurmeseAsrSheet = true }
+        },
     )
+
+    if (showBurmeseAsrSheet && burmeseAsrState != null) {
+        BurmeseAsrSheet(
+            state = burmeseAsrState,
+            onInsertTranscript = { transcript ->
+                state.eventSink(MessageComposerEvent.InsertBurmeseTranscript(transcript))
+            },
+            onDismiss = {
+                showBurmeseAsrSheet = false
+                burmeseAsrState.eventSink(BurmeseAsrEvent.Reset)
+            },
+        )
+    }
 
     AsyncActionView(
         async = state.slashCommandAction,

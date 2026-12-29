@@ -134,6 +134,7 @@ fun TextComposer(
     showTextFormatting: Boolean = false,
     isInThreadTimeline: Boolean = false,
     onAddEmoji: (() -> Unit)? = null,
+    onOpenBurmeseAsr: (() -> Unit)? = null,
 ) {
     val markdown = when (state) {
         is TextEditorState.Markdown -> state.state.text.value()
@@ -419,6 +420,7 @@ fun TextComposer(
             onDeleteVoiceMessage = onDeleteVoiceMessage,
             onVoiceRecorderEvent = onVoiceRecorderEvent,
             onResetComposerMode = onResetComposerMode,
+            onOpenBurmeseAsr = onOpenBurmeseAsr,
         )
     }
 
@@ -470,6 +472,7 @@ private fun StandardLayout(
     onVoiceRecorderEvent: (VoiceMessageRecorderEvent) -> Unit,
     onResetComposerMode: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenBurmeseAsr: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
         if (isRoomEncrypted == false) {
@@ -548,6 +551,20 @@ private fun StandardLayout(
                     }
                 } else {
                     movableVoiceRecording()
+                }
+            }
+            if (onOpenBurmeseAsr != null && voiceMessageState is VoiceMessageState.Idle) {
+                IconButton(
+                    modifier = Modifier
+                        .padding(top = 5.dp, bottom = 5.dp)
+                        .size(48.dp),
+                    onClick = onOpenBurmeseAsr,
+                ) {
+                    Icon(
+                        imageVector = CompoundIcons.MicOnSolid(),
+                        contentDescription = stringResource(R.string.rich_text_editor_a11y_burmese_voice_input),
+                        tint = ElementTheme.colors.iconPrimary,
+                    )
                 }
             }
             // To avoid loosing keyboard focus, the IconButton has to be defined here and has to be always enabled.

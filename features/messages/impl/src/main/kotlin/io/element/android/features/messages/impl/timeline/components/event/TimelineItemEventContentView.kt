@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
 import io.element.android.features.messages.impl.timeline.LocalTimelineEventRendererConfig
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.di.LocalTimelineItemPresenterFactories
@@ -84,6 +85,11 @@ fun TimelineItemEventContentView(
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
     modifier: Modifier = Modifier,
     onContentLayoutChange: (ContentAvoidingLayoutData) -> Unit = {},
+    isAiReply: Boolean = false,
+    aiReplyTranslationState: AIReplyTranslationState = AIReplyTranslationState.Idle,
+    isAiSpeaking: Boolean = false,
+    onTranslateAiReply: (() -> Unit)? = null,
+    onToggleAiReplySpeech: (() -> Unit)? = null,
 ) {
     val hideMediaContent = remember(eventId, timelineProtectionState.protectionState) {
         timelineProtectionState.hideMediaContent(eventId)
@@ -151,6 +157,11 @@ fun TimelineItemEventContentView(
                     onLinkClick = onLinkClick,
                     onLinkLongClick = onLinkLongClick,
                     onContentLayoutChange = calculatedOnContentLayoutChange,
+                    isAiReply = isAiReply,
+                    aiReplyTranslationState = aiReplyTranslationState,
+                    isAiSpeaking = isAiSpeaking,
+                    onTranslateAiReply = onTranslateAiReply,
+                    onToggleAiReplySpeech = onToggleAiReplySpeech,
                 )
                 is TimelineItemUnknownContent -> TimelineItemUnknownView(
                     content = content,

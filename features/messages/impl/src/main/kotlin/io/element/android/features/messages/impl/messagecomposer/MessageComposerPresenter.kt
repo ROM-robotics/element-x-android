@@ -31,6 +31,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.Composer
 import im.vector.app.features.analytics.plan.Interaction
+import io.element.android.features.burmeseasr.api.BurmeseAsrPresenter
 import io.element.android.features.contentscanner.api.ContentScannerService
 import io.element.android.features.location.api.LocationService
 import io.element.android.features.messages.api.timeline.TextPillificator
@@ -153,6 +154,7 @@ class MessageComposerPresenter(
     emojiPickerPresenterFactory: EmojiPickerPresenter.Factory,
     getRecentEmojis: GetRecentEmojis,
     private val addRecentEmoji: AddRecentEmoji,
+    private val burmeseAsrPresenter: BurmeseAsrPresenter,
 ) : Presenter<MessageComposerState> {
     @AssistedFactory
     interface Factory {
@@ -192,6 +194,7 @@ class MessageComposerPresenter(
         val markdownTextEditorState = rememberMarkdownTextEditorState(initialText = null, initialFocus = false)
 
         val cameraPermissionState = cameraPermissionPresenter.present()
+        val burmeseAsrState = burmeseAsrPresenter.present()
 
         val canShareLocation by remember { locationService.isServiceAvailable() }.collectAsState()
 
@@ -429,6 +432,28 @@ class MessageComposerPresenter(
                 MessageComposerEvent.ClearSlashError -> {
                     slashCommandAction.value = AsyncAction.Uninitialized
                 }
+                is MessageComposerEvent.InsertBurmeseTranscript -> {
+                    val transcript = event.transcript
+                    if (transcript.isNotBlank()) {
+                        if (showTextFormatting) {
+                            localCoroutineScope.launch {
+                                val current = richTextEditorState.messageMarkdown
+                                val combined = if (current.isBlank()) transcript else "$current $transcript"
+                                richTextEditorState.setMarkdown(combined)
+                                richTextEditorState.requestFocus()
+                            }
+                        } else {
+                            val current = markdownTextEditorState.text.value().toString()
+                            if (current.isNotBlank()) {
+                                val end = current.length
+                                markdownTextEditorState.selection = end..end
+                                markdownTextEditorState.insertText(" $transcript")
+                            } else {
+                                markdownTextEditorState.insertText(transcript)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -464,6 +489,7 @@ class MessageComposerPresenter(
             resolveAtRoomMentionDisplay = resolveAtRoomMentionDisplay,
             slashCommandAction = slashCommandAction.value,
             eventSink = ::handleEvent,
+            burmeseAsrState = burmeseAsrState,
         )
     }
 

@@ -10,6 +10,8 @@ package io.element.android.features.messages.impl.timeline
 
 import app.cash.turbine.ReceiveTurbine
 import com.google.common.truth.Truth.assertThat
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
+import io.element.android.features.burmeseasr.api.BurmeseAiReplyService
 import io.element.android.features.location.test.FakeActiveLiveLocationShareManager
 import io.element.android.features.messages.impl.FakeMessagesNavigator
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.ResolveVerifiedUserSendFailureEvent
@@ -52,6 +54,7 @@ import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.api.timeline.ReceiptType
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.event.EventReaction
+import io.element.android.libraries.matrix.api.timeline.item.event.InReplyTo
 import io.element.android.libraries.matrix.api.timeline.item.event.LocalEventSendState
 import io.element.android.libraries.matrix.api.timeline.item.event.ReactionSender
 import io.element.android.libraries.matrix.api.timeline.item.event.TimelineItemEventOrigin
@@ -64,12 +67,14 @@ import io.element.android.libraries.matrix.test.A_THREAD_ID_2
 import io.element.android.libraries.matrix.test.A_UNIQUE_ID
 import io.element.android.libraries.matrix.test.A_UNIQUE_ID_2
 import io.element.android.libraries.matrix.test.A_USER_ID
+import io.element.android.libraries.matrix.test.A_USER_ID_2
 import io.element.android.libraries.matrix.test.room.FakeBaseRoom
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
 import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.libraries.matrix.test.room.powerlevels.FakeRoomPermissions
 import io.element.android.libraries.matrix.test.timeline.FakeTimeline
 import io.element.android.libraries.matrix.test.timeline.aMessageContent
+import io.element.android.libraries.matrix.test.timeline.aProfileDetails
 import io.element.android.libraries.matrix.test.timeline.aRedactedContent
 import io.element.android.libraries.matrix.test.timeline.anEventTimelineItem
 import io.element.android.libraries.matrix.test.timeline.item.event.aRoomMembershipContent
@@ -1988,6 +1993,149 @@ class TimelinePresenterTest {
         }
     }
 
+    @Test
+    fun `present - initial load AI replies are not auto translated`() = runTest {
+        val service = FakeBurmeseAiReplyService()
+        val timeline = FakeTimeline(
+            timelineItems = flowOf(listOf(anAiReplyTimelineItem(timestamp = System.currentTimeMillis())))
+        )
+        val presenter = createTimelinePresenter(
+            timeline = timeline,
+            burmeseAiReplyService = service,
+        )
+        presenter.test {
+            consumeItemsUntilPredicate { it.timelineItems.size == 1 }
+            advanceUntilIdle()
+            assertThat(service.translateCalls).isEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - new AI reply is auto translated`() = runTest {
+        val service = FakeBurmeseAiReplyService()
+        val timelineItems = MutableStateFlow(
+            listOf(
+                MatrixTimelineItem.Event(
+                    uniqueId = A_UNIQUE_ID_2,
+                    event = anEventTimelineItem(eventId = AN_EVENT_ID_2, content = aMessageContent("Regular message"))
+                )
+            )
+        )
+        val presenter = createTimelinePresenter(
+            timeline = FakeTimeline(timelineItems = timelineItems),
+            burmeseAiReplyService = service,
+        )
+        presenter.test {
+            consumeItemsUntilPredicate { it.timelineItems.size == 1 }
+            timelineItems.value = listOf(anAiReplyTimelineItem(timestamp = System.currentTimeMillis()))
+            consumeItemsUntilPredicate { state ->
+                state.timelineItems.any { it.identifier() == A_UNIQUE_ID }
+            }
+            advanceUntilIdle()
+            assertThat(service.translateCalls).containsExactly(
+                FakeBurmeseAiReplyService.TranslateCall(A_UNIQUE_ID.value, "English AI reply", true)
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - manual AI reply translation event forwards to the service`() = runTest {
+        val service = FakeBurmeseAiReplyService()
+        val timeline = FakeTimeline(
+            timelineItems = flowOf(listOf(anAiReplyTimelineItem(timestamp = System.currentTimeMillis())))
+        )
+        val presenter = createTimelinePresenter(
+            timeline = timeline,
+            burmeseAiReplyService = service,
+        )
+        presenter.test {
+            val state = consumeItemsUntilPredicate { it.timelineItems.size == 1 }.last()
+            state.eventSink(TimelineEvent.TranslateAIReply(A_UNIQUE_ID))
+            advanceUntilIdle()
+            assertThat(service.translateCalls).containsExactly(
+                FakeBurmeseAiReplyService.TranslateCall(A_UNIQUE_ID.value, "English AI reply", true)
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - AI reply speech toggle forwards loaded translation to the service`() = runTest {
+        val service = FakeBurmeseAiReplyService().apply {
+            setTranslation(A_UNIQUE_ID.value, AIReplyTranslationState.Loaded("ဗမာဘာသာပြန်"))
+        }
+        val timeline = FakeTimeline(
+            timelineItems = flowOf(listOf(anAiReplyTimelineItem(timestamp = System.currentTimeMillis())))
+        )
+        val presenter = createTimelinePresenter(
+            timeline = timeline,
+            burmeseAiReplyService = service,
+        )
+        presenter.test {
+            val state = consumeItemsUntilPredicate { it.timelineItems.size == 1 }.last()
+            assertThat(state.aiReplyTranslations[A_UNIQUE_ID.value])
+                .isEqualTo(AIReplyTranslationState.Loaded("ဗမာဘာသာပြန်"))
+            state.eventSink(TimelineEvent.ToggleAIReplySpeech(A_UNIQUE_ID))
+            advanceUntilIdle()
+            assertThat(service.toggleSpeechCalls).containsExactly(
+                FakeBurmeseAiReplyService.ToggleSpeechCall(A_UNIQUE_ID.value, "ဗမာဘာသာပြန်", "English AI reply")
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - AI reply speech toggle stops the service when that item is speaking`() = runTest {
+        val service = FakeBurmeseAiReplyService().apply {
+            setTranslation(A_UNIQUE_ID.value, AIReplyTranslationState.Loaded("ဗမာဘာသာပြန်"))
+        }
+        val timeline = FakeTimeline(
+            timelineItems = flowOf(listOf(anAiReplyTimelineItem(timestamp = System.currentTimeMillis())))
+        )
+        val presenter = createTimelinePresenter(
+            timeline = timeline,
+            burmeseAiReplyService = service,
+        )
+        presenter.test {
+            val state = consumeItemsUntilPredicate { it.timelineItems.size == 1 }.last()
+            state.eventSink(TimelineEvent.ToggleAIReplySpeech(A_UNIQUE_ID))
+            advanceUntilIdle()
+            assertThat(service.toggleSpeechCalls).hasSize(1)
+            // Simulate the service reporting that the item is speaking, then toggle again.
+            service.setSpeakingItemKey(A_UNIQUE_ID.value)
+            state.eventSink(TimelineEvent.ToggleAIReplySpeech(A_UNIQUE_ID))
+            advanceUntilIdle()
+            assertThat(service.stopSpeechCount).isEqualTo(1)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun anAiReplyTimelineItem(
+        uniqueId: UniqueId = A_UNIQUE_ID,
+        eventId: EventId = AN_EVENT_ID,
+        timestamp: Long,
+        body: String = "English AI reply",
+    ) = MatrixTimelineItem.Event(
+        uniqueId = uniqueId,
+        event = anEventTimelineItem(
+            eventId = eventId,
+            isOwn = false,
+            sender = A_USER_ID_2,
+            timestamp = timestamp,
+            content = aMessageContent(
+                body = body,
+                inReplyTo = InReplyTo.Ready(
+                    eventId = AN_EVENT_ID_2,
+                    content = aMessageContent(body = "!ai hello"),
+                    senderId = A_USER_ID,
+                    senderProfile = aProfileDetails(),
+                ),
+            ),
+        ),
+    )
+
     private suspend fun <T> ReceiveTurbine<T>.awaitFirstItem(): T {
         return awaitItem()
     }
@@ -2076,6 +2224,7 @@ class TimelinePresenterTest {
         clipboardHelper: ClipboardHelper = FakeClipboardHelper(),
         toastHelper: ToastHelper = FakeToastHelper(),
         appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(),
+        burmeseAiReplyService: BurmeseAiReplyService = FakeBurmeseAiReplyService(),
     ): TimelinePresenter {
         return TimelinePresenter(
             timelineItemsFactoryCreator = aTimelineItemsFactoryCreator(),
@@ -2106,6 +2255,7 @@ class TimelinePresenterTest {
                 clipboardHelper = clipboardHelper,
             toastHelper = toastHelper,
             appPreferencesStore = appPreferencesStore,
+            burmeseAiReplyService = burmeseAiReplyService,
         )
     }
 }

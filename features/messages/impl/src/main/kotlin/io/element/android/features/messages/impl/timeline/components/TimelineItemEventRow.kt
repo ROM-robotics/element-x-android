@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.TimelineRoomInfo
 import io.element.android.features.messages.impl.timeline.aTimelineItemEvent
@@ -196,6 +197,8 @@ fun TimelineItemEventRow(
     onReadReceiptClick: (event: TimelineItem.Event) -> Unit,
     onSwipeToReply: () -> Unit,
     eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
+    aiReplyTranslations: Map<String, AIReplyTranslationState> = emptyMap(),
+    aiReplySpeakingItemKey: String? = null,
     modifier: Modifier = Modifier,
     selectionData: TimelineItemSelectionData = TimelineItemSelectionData(),
     eventContentView: @Composable (Modifier, (ContentAvoidingLayoutData) -> Unit) -> Unit = { contentModifier, onContentLayoutChange ->
@@ -214,6 +217,11 @@ fun TimelineItemEventRow(
             eventSink = eventSink,
             modifier = contentModifier,
             onContentLayoutChange = onContentLayoutChange,
+            isAiReply = event.isAIReply,
+            aiReplyTranslationState = aiReplyTranslations[event.id.value] ?: AIReplyTranslationState.Idle,
+            isAiSpeaking = aiReplySpeakingItemKey == event.id.value,
+            onTranslateAiReply = { eventSink(TimelineEvent.TranslateAIReply(event.id)) },
+            onToggleAiReplySpeech = { eventSink(TimelineEvent.ToggleAIReplySpeech(event.id)) },
         )
     },
 ) {
@@ -1033,6 +1041,9 @@ private fun MessageEventBubbleContent(
     val timestampPosition = if (needsInvalidContentLayout) {
         // The invalid content view will be displayed in all these cases, independent of the event content
         TimestampPosition.Aligned
+    } else if (event.isAIReply && event.content is TimelineItemTextBasedContent) {
+        // The AI reply section is rendered below the message text, so keep the timestamp out of it.
+        TimestampPosition.Below
     } else {
         when (val content = event.content) {
             is TimelineItemImageContent -> if (content.showCaption) TimestampPosition.Aligned else TimestampPosition.Overlay

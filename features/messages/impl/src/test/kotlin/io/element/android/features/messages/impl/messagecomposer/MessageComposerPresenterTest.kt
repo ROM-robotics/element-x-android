@@ -1817,6 +1817,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
         emojiPickerPresenterFactory = fakeEmojiPickerPresenterFactory(emojiPickerPresenter),
         getRecentEmojis = EmptyGetRecentEmojis,
         addRecentEmoji = addRecentEmoji,
+        burmeseAsrPresenter = fakeBurmeseAsrPresenter(),
     ).apply {
         isTesting = true
         showTextFormatting = isRichTextEditorEnabled

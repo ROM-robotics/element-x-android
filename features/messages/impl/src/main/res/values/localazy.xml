@@ -172,4 +172,13 @@ Are you sure you want to continue?"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"You don\'t have access to this message"</string>
   <string name="timeline_decryption_failure_unable_to_decrypt">"Unable to decrypt message"</string>
   <string name="timeline_decryption_failure_withheld_unverified">"This message was blocked either because you did not verify your device or because the sender needs to verify your digital identity."</string>
+  <string name="a11y_burmese_asr_reply_speak">"Read Burmese translation aloud"</string>
+  <string name="a11y_burmese_asr_reply_stop">"Stop reading Burmese translation"</string>
+  <string name="a11y_burmese_asr_reply_translate">"Translate AI reply to Burmese and read aloud"</string>
+  <string name="screen_burmese_asr_reply_read_aloud">"Read aloud"</string>
+  <string name="screen_burmese_asr_reply_retry">"Retry translation"</string>
+  <string name="screen_burmese_asr_reply_stop_reading">"Stop reading"</string>
+  <string name="screen_burmese_asr_reply_title">"Burmese translation"</string>
+  <string name="screen_burmese_asr_reply_translate_and_read">"Translate to Burmese &amp; read aloud"</string>
+  <string name="screen_burmese_asr_reply_translating">"Translating AI reply to Burmese..."</string>
 </resources>

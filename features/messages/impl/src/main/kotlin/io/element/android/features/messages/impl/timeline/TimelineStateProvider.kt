@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.timeline
 
+import io.element.android.features.burmeseasr.api.AIReplyTranslationState
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.ResolveVerifiedUserSendFailureState
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.aResolveVerifiedUserSendFailureState
 import io.element.android.features.messages.impl.timeline.components.MessageShieldData
@@ -67,6 +68,8 @@ fun aTimelineState(
     useNewTimelineEventRenderer: Boolean = false,
     timelineFontScale: Float = 1f,
     areTimelineAnimationsEnabled: Boolean = false,
+    aiReplyTranslations: Map<String, AIReplyTranslationState> = emptyMap(),
+    aiReplySpeakingItemKey: String? = null,
     eventSink: (TimelineEvent) -> Unit = {},
 ): TimelineState {
     val focusedEventId = timelineItems.filterIsInstance<TimelineItem.Event>().getOrNull(focusedEventIndex)?.eventId
@@ -92,6 +95,8 @@ fun aTimelineState(
         useNewTimelineEventRenderer = useNewTimelineEventRenderer,
         timelineFontScale = timelineFontScale,
         areTimelineAnimationsEnabled = areTimelineAnimationsEnabled,
+        aiReplyTranslations = aiReplyTranslations,
+        aiReplySpeakingItemKey = aiReplySpeakingItemKey,
         eventSink = eventSink,
     )
 }
