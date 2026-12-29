@@ -59,6 +59,6 @@
     <string name="burmese_asr_error_on_device_unsupported">On-device speech recognition is not supported on this device</string>
     <string name="burmese_asr_error_language_unavailable">English speech recognition is not available on this device</string>
     <string name="burmese_asr_error_network">Network error while contacting %1$s</string>
-    <string name="burmese_asr_reply_fallback_voice">Gemini TTS is unavailable; reading the English reply with the Android voice.</string>
+    <string name="burmese_asr_reply_fallback_voice">Gemini TTS is unavailable; reading the English summary with the Android voice.</string>
     <string name="burmese_asr_error_burmese_voice_unavailable">Could not read the reply aloud. Save a Gemini API key for Gemini TTS or check your connection.</string>
 </resources>

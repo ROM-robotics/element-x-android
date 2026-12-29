@@ -103,4 +103,17 @@ internal object TranslationPrompt {
             "into clear, natural Burmese. Translate all English prose into Burmese. " +
             "Keep code blocks, inline code, shell commands, file paths, URLs, numbers, Markdown structure, and technical identifiers unchanged. " +
             "Do not answer, summarize, explain, or add commentary. Return only the Burmese translation."
+
+    const val TRANSLATE_AI_REPLY =
+        "You prepare an AI chat reply for a Burmese-speaking user. Do all three tasks:\n" +
+            "1. Translate the entire reply into clear, natural Burmese. Translate all English prose into Burmese. " +
+            "Keep code blocks, inline code, shell commands, file paths, URLs, numbers, Markdown structure, and technical identifiers unchanged. " +
+            "Do not answer, explain, or add commentary in the translation.\n" +
+            "2. Write a concise Burmese spoken summary of the reply for text-to-speech, at most 3 short sentences. " +
+            "Focus on the main point, result, or next action. Use natural spoken Burmese. " +
+            "Do not include code, commands, file paths, URLs, Markdown, or bullet lists.\n" +
+            "3. Write the same concise summary in natural spoken English, at most 3 short sentences, for fallback speech. " +
+            "Do not include code, commands, file paths, URLs, Markdown, or bullet lists.\n" +
+            "Return only the three sections in this exact format with no extra text or code fences:\n" +
+            "<translation>\n...\n</translation>\n<summary>\n...\n</summary>\n<english_summary>\n...\n</english_summary>"
 }

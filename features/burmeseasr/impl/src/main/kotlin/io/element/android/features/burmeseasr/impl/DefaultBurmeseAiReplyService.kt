@@ -78,6 +78,7 @@ class DefaultBurmeseAiReplyService(
     )
 
     private val translationQueue = ArrayDeque<TranslationWork>()
+    private val speechSummaries = mutableMapOf<String, AiReplyTranslation>()
     private var translationLoopActive = false
 
     private val speechQueue = ArrayDeque<SpeechQueueItem>()
@@ -97,17 +98,21 @@ class DefaultBurmeseAiReplyService(
             AIReplyTranslationState.Loading -> return
             is AIReplyTranslationState.Loaded -> {
                 if (autoSpeak) {
+                    val summary = speechSummaryFor(itemKey, currentState.translation, trimmed)
                     speak(
-                        text = currentState.translation,
+                        text = summary.burmeseSummary,
                         key = itemKey,
-                        fallbackText = trimmed,
+                        fallbackText = summary.englishSummary,
                         interruptCurrent = false,
                     )
                 }
                 return
             }
             AIReplyTranslationState.Idle,
-            is AIReplyTranslationState.Failed -> updateTranslation(itemKey, AIReplyTranslationState.Loading)
+            is AIReplyTranslationState.Failed -> {
+                speechSummaries.remove(itemKey)
+                updateTranslation(itemKey, AIReplyTranslationState.Loading)
+            }
         }
 
         if (translationQueue.any { it.itemKey == itemKey }) return
@@ -126,10 +131,11 @@ class DefaultBurmeseAiReplyService(
             stopSpeech()
             return
         }
+        val summary = speechSummaryFor(itemKey, translation, fallbackText)
         speak(
-            text = translation,
+            text = summary.burmeseSummary,
             key = itemKey,
-            fallbackText = fallbackText,
+            fallbackText = summary.englishSummary,
             interruptCurrent = true,
         )
     }
@@ -153,21 +159,24 @@ class DefaultBurmeseAiReplyService(
                 while (true) {
                     val work = translationQueue.removeFirstOrNull() ?: break
                     val result = try {
-                        val translation = translationService.translateToBurmese(work.text)
-                        AIReplyTranslationState.Loaded(translation)
+                        val translated = translationService.translateAiReply(work.text)
+                        speechSummaries[work.itemKey] = translated
+                        AIReplyTranslationState.Loaded(translated.translation)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (throwable: Throwable) {
+                        speechSummaries.remove(work.itemKey)
                         Timber.w(throwable, "Failed to translate !ai reply")
                         AIReplyTranslationState.Failed(context.burmeseAsrErrorMessage(throwable))
                     }
 
                     updateTranslation(work.itemKey, result)
                     if (work.autoSpeak && result is AIReplyTranslationState.Loaded) {
+                        val summary = speechSummaryFor(work.itemKey, result.translation, work.text)
                         speak(
-                            text = result.translation,
+                            text = summary.burmeseSummary,
                             key = work.itemKey,
-                            fallbackText = work.text,
+                            fallbackText = summary.englishSummary,
                             interruptCurrent = false,
                         )
                     }
@@ -179,6 +188,10 @@ class DefaultBurmeseAiReplyService(
                 translationLoopActive = false
             }
         }
+    }
+
+    private fun speechSummaryFor(itemKey: String, translation: String, sourceText: String): AiReplyTranslation {
+        return speechSummaries[itemKey] ?: AiReplyTranslationParser.fallback(translation, sourceText)
     }
 
     private fun speak(

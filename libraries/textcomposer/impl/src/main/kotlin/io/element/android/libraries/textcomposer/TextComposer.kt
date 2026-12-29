@@ -42,16 +42,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Density
@@ -89,6 +94,7 @@ import io.element.android.libraries.textcomposer.components.VoiceMessageRecorder
 import io.element.android.libraries.textcomposer.components.VoiceMessageRecording
 import io.element.android.libraries.textcomposer.components.markdown.MarkdownTextInput
 import io.element.android.libraries.textcomposer.components.textInputRoundedCornerShape
+import io.element.android.libraries.textcomposer.model.ComposerMessageMode
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.textcomposer.model.Suggestion
 import io.element.android.libraries.textcomposer.model.TextEditorState
@@ -135,6 +141,8 @@ fun TextComposer(
     isInThreadTimeline: Boolean = false,
     onAddEmoji: (() -> Unit)? = null,
     onOpenBurmeseAsr: (() -> Unit)? = null,
+    messageMode: ComposerMessageMode = ComposerMessageMode.Ai,
+    onToggleMessageMode: (() -> Unit)? = null,
 ) {
     val markdown = when (state) {
         is TextEditorState.Markdown -> state.state.text.value()
@@ -421,6 +429,8 @@ fun TextComposer(
             onVoiceRecorderEvent = onVoiceRecorderEvent,
             onResetComposerMode = onResetComposerMode,
             onOpenBurmeseAsr = onOpenBurmeseAsr,
+            messageMode = messageMode,
+            onToggleMessageMode = onToggleMessageMode,
         )
     }
 
@@ -473,6 +483,8 @@ private fun StandardLayout(
     onResetComposerMode: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenBurmeseAsr: (() -> Unit)? = null,
+    messageMode: ComposerMessageMode = ComposerMessageMode.Ai,
+    onToggleMessageMode: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
         if (isRoomEncrypted == false) {
@@ -491,11 +503,10 @@ private fun StandardLayout(
                 MessageComposerMode.Normal,
                 is MessageComposerMode.Edit,
                 is MessageComposerMode.Reply -> {
-                    val endPadding = if (voiceMessageState is VoiceMessageState.Idle) 0.dp else 3.dp
                     // To avoid loosing keyboard focus, the IconButton has to be defined here and has to be always enabled.
                     IconButton(
                         modifier = Modifier
-                            .padding(top = 5.dp, bottom = 5.dp, start = 3.dp, end = endPadding)
+                            .padding(start = 3.dp)
                             .size(48.dp),
                         onClick = {
                             if (voiceMessageState is VoiceMessageState.Idle) {
@@ -512,15 +523,9 @@ private fun StandardLayout(
                         },
                     ) {
                         if (voiceMessageState is VoiceMessageState.Idle) {
-                            Icon(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .size(30.dp)
-                                    .background(ElementTheme.colors.iconPrimary)
-                                    .padding(3.dp),
+                            ComposerCircleIcon(
                                 imageVector = CompoundIcons.Plus(),
                                 contentDescription = stringResource(R.string.rich_text_editor_a11y_add_attachment),
-                                tint = ElementTheme.colors.iconOnSolidPrimary
                             )
                         } else {
                             when (voiceMessageState) {
@@ -530,6 +535,24 @@ private fun StandardLayout(
                                     VoiceMessageDeleteButtonIcon(enabled = true)
                             }
                         }
+                    }
+                    if (onOpenBurmeseAsr != null && voiceMessageState is VoiceMessageState.Idle) {
+                        IconButton(
+                            modifier = Modifier.size(48.dp),
+                            onClick = onOpenBurmeseAsr,
+                        ) {
+                            ComposerCircleIcon(
+                                imageVector = CompoundIcons.Audio(),
+                                contentDescription = stringResource(R.string.rich_text_editor_a11y_burmese_voice_input),
+                            )
+                        }
+                    }
+                    if (onToggleMessageMode != null && voiceMessageState is VoiceMessageState.Idle) {
+                        ComposerMessageModeButton(
+                            messageMode = messageMode,
+                            onClick = onToggleMessageMode,
+                            modifier = Modifier.padding(start = 4.dp, end = 6.dp, bottom = 8.dp),
+                        )
                     }
                 }
             }
@@ -553,25 +576,11 @@ private fun StandardLayout(
                     movableVoiceRecording()
                 }
             }
-            if (onOpenBurmeseAsr != null && voiceMessageState is VoiceMessageState.Idle) {
-                IconButton(
-                    modifier = Modifier
-                        .padding(top = 5.dp, bottom = 5.dp)
-                        .size(48.dp),
-                    onClick = onOpenBurmeseAsr,
-                ) {
-                    Icon(
-                        imageVector = CompoundIcons.MicOnSolid(),
-                        contentDescription = stringResource(R.string.rich_text_editor_a11y_burmese_voice_input),
-                        tint = ElementTheme.colors.iconPrimary,
-                    )
-                }
-            }
             // To avoid loosing keyboard focus, the IconButton has to be defined here and has to be always enabled.
             val endButtonContentDescription = stringResource(endButtonParams.endButtonContentDescriptionResId)
             IconButton(
                 modifier = Modifier
-                    .padding(bottom = 5.dp, top = 5.dp, end = 6.dp, start = 6.dp)
+                    .padding(bottom = 2.dp, end = 4.dp, start = 4.dp)
                     .size(48.dp)
                     .clearAndSetSemantics {
                         contentDescription = endButtonContentDescription
@@ -581,6 +590,66 @@ private fun StandardLayout(
                 content = endButtonParams.endButtonContent,
             )
         }
+    }
+}
+
+@Composable
+private fun ComposerCircleIcon(
+    imageVector: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(ElementTheme.colors.bgSubtleSecondary)
+            .border(0.5.dp, ElementTheme.colors.borderInteractiveSecondary, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            modifier = Modifier.size(18.dp),
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = ElementTheme.colors.textPrimary,
+        )
+    }
+}
+
+@Composable
+private fun ComposerMessageModeButton(
+    messageMode: ComposerMessageMode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accessibilityLabel = stringResource(messageMode.accessibilityLabelRes)
+    Box(
+        modifier = modifier
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(ElementTheme.colors.bgSubtleSecondary)
+            .border(0.5.dp, ElementTheme.colors.borderInteractiveSecondary, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = accessibilityLabel
+                role = Role.Button
+                onClick {
+                    onClick()
+                    true
+                }
+            }
+            .padding(horizontal = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = messageMode.label,
+            style = ElementTheme.typography.fontBodySmMedium.copy(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = ElementTheme.colors.textPrimary,
+            maxLines = 1,
+        )
     }
 }
 

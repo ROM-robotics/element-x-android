@@ -15,11 +15,15 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import io.element.android.features.messages.api.MessageComposerContext
 import io.element.android.libraries.di.RoomScope
+import io.element.android.libraries.textcomposer.model.ComposerMessageMode
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 
 @SingleIn(RoomScope::class)
 @ContributesBinding(RoomScope::class)
 class DefaultMessageComposerContext : MessageComposerContext {
     override var composerMode: MessageComposerMode by mutableStateOf(MessageComposerMode.Normal)
+        internal set
+
+    var messageMode: ComposerMessageMode by mutableStateOf(ComposerMessageMode.Ai)
         internal set
 }

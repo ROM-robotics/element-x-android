@@ -25,8 +25,9 @@
 - Timeline စ load လုပ်တဲ့အခါ ရှိပြီးသား `!ai` reply တွေကို မသိမသာ မှတ်ထားပြီး အလိုအလျောက် translate မလုပ်ပါ။ Timeline ဖွင့်ပြီး နောက်ပိုင်း အသစ်ရောက်လာတဲ့ `!ai` reply ကိုသာ auto translate + auto speak လုပ်ပါတယ်။ အလိုအလျောက်ခွင့်ပြုတဲ့ cutoff က timeline စတင်ချိန်ထက် ၂ စက္ကန့်နောက်ကျတဲ့ အချိန်ဖြစ်ပါတယ်။
 - Translation queue က အစဉ်လိုက် တစ်ခုချင်း လုပ်ပါတယ်။ Same item ကို ထပ်မံ enqueue မလုပ်ပါ။ `Loading`, `Loaded`, `Failed` state တွေကို item key နဲ့ service မှာ cache လုပ်ထားပြီး timeline rebuild ရင်လည်း ပြန်ရနိုင်ပါတယ်။
 - Translation provider က သိမ်းထားတဲ့ cloud key တွေကို အစဉ်လိုက် စမ်းပါတယ်။ Key မရှိရင် သို့မဟုတ် fail ရင် item အောက်မှာ error နဲ့ `Retry translation` ကို ပြပါတယ်။
-- `Loaded` ဖြစ်ရင် divider အောက်မှာ `Burmese translation` ခေါင်းစဉ်၊ ဗမာဘာသာပြန်စာသား၊ `Read aloud` / `Stop reading` button ကို ပြပါတယ်။
-- Gemini TTS ကို `gemini-3.8-flash-tts` နဲ့ `Kore` voice သုံးပါတယ်။ Gemini key မရှိရင် သို့မဟုတ် TTS/playback fail ရင် Android `TextToSpeech` `en-US` voice နဲ့ English reply ကို ဖတ်ပြီး fallback notice ပြပါတယ်။ Fallback text မရှိရင် voice unavailable error ပြပါတယ်။
+- Translation request တစ်ခုတည်းနဲ့ full Burmese translation နဲ့ TTS အတွက် concise ဗမာ/English summary တို့ကို tag format နဲ့ ထုတ်ပြီး `AiReplyTranslationParser` က ခွဲပါတယ်။ Tag မပါရင် first paragraph extractive summary ကို speech အတွက်သုံးပါတယ်။
+- `Loaded` ဖြစ်ရင် divider အောက်မှာ `Burmese translation` ခေါင်းစဉ်၊ ဗမာဘာသာပြန်စာသား၊ `Read aloud` / `Stop reading` button ကို ပြပါတယ်။ Chat မှာ full translation ကို ပြထားပြီး `Read aloud` က summary ကိုသာ ဖတ်ပါတယ်။
+- Gemini TTS ကို `gemini-3.8-flash-tts` နဲ့ `Kore` voice သုံးပါတယ်။ Gemini key မရှိရင် သို့မဟုတ် TTS/playback fail ရင် Android `TextToSpeech` `en-US` voice နဲ့ English summary ကို ဖတ်ပြီး fallback notice ပြပါတယ်။ Fallback text မရှိရင် voice unavailable error ပြပါတယ်။
 - Speech queue က item key တစ်ခုတည်းကို queue ထဲမှာ တစ်ကြိမ်သာ ထားပြီး chunk တွေကို အစဉ်လိုက် ဖတ်ပါတယ်။ `Stop reading` ကို နှိပ်ရင် queue နဲ့ playback ကို ရပ်ပါတယ်။
 - စာပို့သူနဲ့ စာသားကို UI bubble ထဲမှာ ထည့်ထားပြီး `features:messages/impl` က `features:burmeseasr:api` ကို သာ dependency ယူထားပါတယ်။ Service implementation က `features:burmeseasr:impl` မှာ ရှိပါတယ်။
 
@@ -37,7 +38,8 @@
 - `features/burmeseasr/api/src/main/kotlin/io/element/android/features/burmeseasr/api/BurmeseAiReply.kt`: translation state, notice နဲ့ service interface
 - `features/burmeseasr/impl/src/main/kotlin/io/element/android/features/burmeseasr/impl/DefaultBurmeseAsrPresenter.kt`: recording, cloud key, model flow
 - `features/burmeseasr/impl/src/main/kotlin/io/element/android/features/burmeseasr/impl/DefaultBurmeseAiReplyService.kt`: translation queue, Gemini TTS, Android TTS fallback, speech queue
-- `features/burmeseasr/impl/src/main/kotlin/io/element/android/features/burmeseasr/impl/BurmeseTranslationService.kt`: provider fallback translation
+- `features/burmeseasr/impl/src/main/kotlin/io/element/android/features/burmeseasr/impl/BurmeseTranslationService.kt`: provider fallback translation နှင့် speech summary request
+- `features/burmeseasr/impl/src/main/kotlin/io/element/android/features/burmeseasr/impl/AiReplyTranslationParser.kt`: tagged translation/summary parsing နှင့် extractive summary fallback
 - `features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/model/TimelineItem.kt`: `isAIReply` detection
 - `features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/TimelinePresenter.kt`: auto translation scheduling နဲ့ event handling
 - `features/messages/impl/src/main/kotlin/io/element/android/features/messages/impl/timeline/components/event/TimelineItemTextView.kt`: `!ai` reply section UI

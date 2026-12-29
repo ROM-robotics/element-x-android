@@ -108,6 +108,7 @@ import io.element.android.libraries.slashcommands.test.FakeSlashCommandService
 import io.element.android.libraries.textcomposer.mentions.MentionSpanProvider
 import io.element.android.libraries.textcomposer.mentions.MentionSpanTheme
 import io.element.android.libraries.textcomposer.mentions.ResolvedSuggestion
+import io.element.android.libraries.textcomposer.model.ComposerMessageMode
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.textcomposer.model.Suggestion
 import io.element.android.libraries.textcomposer.model.SuggestionType
@@ -115,6 +116,7 @@ import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.awaitLastSequentialItem
+import io.element.android.tests.testutils.consumeItemsUntilPredicate
 import io.element.android.tests.testutils.lambda.any
 import io.element.android.tests.testutils.lambda.assert
 import io.element.android.tests.testutils.lambda.lambdaRecorder
@@ -674,7 +676,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
 
             assert(replyMessageLambda)
                 .isCalledOnce()
-                .with(any(), value(A_REPLY), value(A_REPLY), any(), value(false), value(MsgType.MSG_TYPE_TEXT))
+                .with(any(), value("!ai $A_REPLY"), value("!ai $A_REPLY"), any(), value(false), value(MsgType.MSG_TYPE_TEXT))
 
             assertThat(analyticsService.capturedEvents).containsExactly(
                 Composer(
@@ -1371,7 +1373,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
             advanceUntilIdle()
 
             sendMessageResult.assertions().isCalledOnce()
-                .with(value(A_MESSAGE), any(), value(listOf(IntentionalMention.User(A_USER_ID))), value(MsgType.MSG_TYPE_TEXT), value(false))
+                .with(value("!ai $A_MESSAGE"), any(), value(listOf(IntentionalMention.User(A_USER_ID))), value(MsgType.MSG_TYPE_TEXT), value(false))
 
             // Check intentional mentions on reply sent
             initialState.eventSink(MessageComposerEvent.SetMode(aReplyMode()))
@@ -1736,6 +1738,113 @@ class MessageComposerPresenterTest : RobolectricTest() {
         val normalState = awaitItem()
         assertThat(normalState.mode).isEqualTo(MessageComposerMode.Normal)
         return normalState
+    }
+
+    @Test
+    fun `present - new messages use the selected message mode prefix`() = runTest {
+        val sendMessageResult = lambdaRecorder { _: String, _: String?, _: List<IntentionalMention>, _: MsgType, _: Boolean ->
+            Result.success(Unit)
+        }
+        val timeline = FakeTimeline().apply {
+            sendMessageLambda = sendMessageResult
+        }
+        val room = FakeJoinedRoom(
+            liveTimeline = timeline,
+            typingNoticeResult = { Result.success(Unit) }
+        )
+        val presenter = createPresenter(
+            room = room,
+            isRichTextEditorEnabled = false,
+            slashCommandService = FakeSlashCommandService(
+                parseResult = { _, _, _ -> SlashCommand.NotACommand }
+            ),
+        )
+        presenter.test {
+            var state = awaitFirstItem()
+            assertThat(state.messageMode).isEqualTo(ComposerMessageMode.Ai)
+            state.textEditorState.setMarkdown(A_MESSAGE)
+            state.eventSink(MessageComposerEvent.SendMessage)
+            advanceUntilIdle()
+            sendMessageResult.assertions().isCalledOnce().with(
+                value("!ai $A_MESSAGE"),
+                value(null),
+                value(emptyList<IntentionalMention>()),
+                value(MsgType.MSG_TYPE_TEXT),
+                value(false),
+            )
+
+            state.eventSink(MessageComposerEvent.ToggleMessageMode)
+            state = consumeItemsUntilPredicate { it.messageMode == ComposerMessageMode.Command }.last()
+            state.textEditorState.setMarkdown(ANOTHER_MESSAGE)
+            state.eventSink(MessageComposerEvent.SendMessage)
+            advanceUntilIdle()
+            sendMessageResult.assertions()
+                .isCalledExactly(2)
+                .withSequence(
+                    listOf(
+                        value("!ai $A_MESSAGE"),
+                        value(null),
+                        value(emptyList<IntentionalMention>()),
+                        value(MsgType.MSG_TYPE_TEXT),
+                        value(false),
+                    ),
+                    listOf(
+                        value("!cmd $ANOTHER_MESSAGE"),
+                        value(null),
+                        value(emptyList<IntentionalMention>()),
+                        value(MsgType.MSG_TYPE_TEXT),
+                        value(false),
+                    ),
+                )
+        }
+    }
+
+    @Test
+    fun `present - existing message prefix is not duplicated`() = runTest {
+        val sendMessageResult = lambdaRecorder { _: String, _: String?, _: List<IntentionalMention>, _: MsgType, _: Boolean ->
+            Result.success(Unit)
+        }
+        val timeline = FakeTimeline().apply {
+            sendMessageLambda = sendMessageResult
+        }
+        val room = FakeJoinedRoom(
+            liveTimeline = timeline,
+            typingNoticeResult = { Result.success(Unit) }
+        )
+        val presenter = createPresenter(
+            room = room,
+            isRichTextEditorEnabled = false,
+            slashCommandService = FakeSlashCommandService(
+                parseResult = { _, _, _ -> SlashCommand.NotACommand }
+            ),
+        )
+        presenter.test {
+            val state = awaitFirstItem()
+            state.textEditorState.setMarkdown("!cmd hello")
+            state.eventSink(MessageComposerEvent.SendMessage)
+            advanceUntilIdle()
+            sendMessageResult.assertions().isCalledOnce().with(
+                value("!cmd hello"),
+                value(null),
+                value(emptyList<IntentionalMention>()),
+                value(MsgType.MSG_TYPE_TEXT),
+                value(false),
+            )
+        }
+    }
+
+    @Test
+    fun `present - toggling message mode updates the state`() = runTest {
+        val presenter = createPresenter()
+        presenter.test {
+            val initialState = awaitFirstItem()
+            assertThat(initialState.messageMode).isEqualTo(ComposerMessageMode.Ai)
+            initialState.eventSink(MessageComposerEvent.ToggleMessageMode)
+            val commandState = consumeItemsUntilPredicate { it.messageMode == ComposerMessageMode.Command }.last()
+            commandState.eventSink(MessageComposerEvent.ToggleMessageMode)
+            val aiState = consumeItemsUntilPredicate { it.messageMode == ComposerMessageMode.Ai }.last()
+            assertThat(aiState.messageMode).isEqualTo(ComposerMessageMode.Ai)
+        }
     }
 
     private fun TestScope.createPresenter(

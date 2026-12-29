@@ -13,6 +13,7 @@ import io.element.android.features.burmeseasr.api.BurmeseAsrState
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.emoji.api.picker.EmojiPickerState
 import io.element.android.libraries.textcomposer.mentions.ResolvedSuggestion
+import io.element.android.libraries.textcomposer.model.ComposerMessageMode
 import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.wysiwyg.display.TextDisplay
@@ -32,6 +33,7 @@ data class MessageComposerState(
     val resolveMentionDisplay: (String, String) -> TextDisplay,
     val resolveAtRoomMentionDisplay: () -> TextDisplay,
     val slashCommandAction: AsyncAction<Unit>,
+    val messageMode: ComposerMessageMode = ComposerMessageMode.Ai,
     val eventSink: (MessageComposerEvent) -> Unit,
     val burmeseAsrState: BurmeseAsrState? = null,
 )

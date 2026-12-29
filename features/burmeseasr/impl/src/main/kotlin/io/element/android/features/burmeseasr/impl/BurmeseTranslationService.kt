@@ -56,6 +56,33 @@ class BurmeseTranslationService(
         throw lastError ?: BurmeseAsrException.ApiKeyMissing(CloudProvider.Gemini)
     }
 
+    internal suspend fun translateAiReply(text: String): AiReplyTranslation {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) throw BurmeseAsrException.EmptyTranslation
+
+        val models = configuredCloudModels()
+        if (models.isEmpty()) throw BurmeseAsrException.ApiKeyMissing(CloudProvider.Gemini)
+
+        var lastError: Throwable? = null
+        for (model in models) {
+            val key = keyStore.load(model)
+            try {
+                val raw = when (model) {
+                    BurmeseAsrModel.GeminiTranscribe -> geminiEngine.translateAiReply(key, trimmed)
+                    BurmeseAsrModel.OpenAiTranscribe -> openAiEngine.translateAiReply(key, trimmed)
+                    BurmeseAsrModel.OpenCodeTranscribe -> openCodeEngine.translateAiReply(key, trimmed)
+                    BurmeseAsrModel.AndroidSpeech -> continue
+                }
+                return AiReplyTranslationParser.parse(raw, trimmed)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                lastError = throwable
+            }
+        }
+        throw lastError ?: BurmeseAsrException.ApiKeyMissing(CloudProvider.Gemini)
+    }
+
     private fun preferredCloudModels(): List<BurmeseAsrModel> {
         val cloudModels = listOf(
             BurmeseAsrModel.GeminiTranscribe,

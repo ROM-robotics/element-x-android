@@ -93,6 +93,7 @@ import io.element.android.libraries.textcomposer.model.MessageComposerMode
 import io.element.android.libraries.textcomposer.model.Suggestion
 import io.element.android.libraries.textcomposer.model.SuggestionType
 import io.element.android.libraries.textcomposer.model.TextEditorState
+import io.element.android.libraries.textcomposer.model.applyComposerMessageModePrefix
 import io.element.android.libraries.textcomposer.model.rememberMarkdownTextEditorState
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analyticsproviders.api.trackers.captureInteraction
@@ -287,6 +288,9 @@ class MessageComposerPresenter(
         fun handleEvent(event: MessageComposerEvent) {
             when (event) {
                 MessageComposerEvent.ToggleFullScreenState -> isFullScreen.value = !isFullScreen.value
+                MessageComposerEvent.ToggleMessageMode -> {
+                    messageComposerContext.messageMode = messageComposerContext.messageMode.toggled
+                }
                 MessageComposerEvent.CloseSpecialMode -> {
                     if (messageComposerContext.composerMode.isEditing) {
                         localCoroutineScope.launch {
@@ -488,6 +492,7 @@ class MessageComposerPresenter(
             resolveMentionDisplay = resolveMentionDisplay,
             resolveAtRoomMentionDisplay = resolveAtRoomMentionDisplay,
             slashCommandAction = slashCommandAction.value,
+            messageMode = messageComposerContext.messageMode,
             eventSink = ::handleEvent,
             burmeseAsrState = burmeseAsrState,
         )
@@ -548,13 +553,17 @@ class MessageComposerPresenter(
         richTextEditorState: RichTextEditorState,
         slashCommandAction: MutableState<AsyncAction<Unit>>,
     ) = launch {
-        val message = currentComposerMessage(markdownTextEditorState, richTextEditorState, withMentions = true)
+        val rawMessage = currentComposerMessage(markdownTextEditorState, richTextEditorState, withMentions = true)
         val capturedMode = messageComposerContext.composerMode
+        val message = rawMessage.applyComposerMessageModePrefix(
+            composerMode = capturedMode,
+            messageMode = messageComposerContext.messageMode,
+        )
 
         val slashCommand = if (capturedMode is MessageComposerMode.Normal) {
             slashCommandService.parse(
-                textMessage = message.markdown,
-                formattedMessage = message.html,
+                textMessage = rawMessage.markdown,
+                formattedMessage = rawMessage.html,
                 isInThreadTimeline = isInThread,
             )
         } else {

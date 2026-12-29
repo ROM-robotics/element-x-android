@@ -71,6 +71,9 @@ internal class GeminiEngine {
     suspend fun translateToBurmese(apiKey: String, text: String): String =
         translate(apiKey, text, TranslationPrompt.TRANSLATE_TO_BURMESE)
 
+    suspend fun translateAiReply(apiKey: String, text: String): String =
+        translate(apiKey, text, TranslationPrompt.TRANSLATE_AI_REPLY)
+
     private suspend fun translate(apiKey: String, text: String, systemInstruction: String): String {
         val key = requireKey(apiKey)
         val trimmed = text.trim()
