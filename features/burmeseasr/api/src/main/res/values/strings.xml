@@ -28,6 +28,9 @@
     <string name="burmese_asr_key_hint_gemini">Get a free-tier key from Google AI Studio. It is stored encrypted with the Android Keystore.</string>
     <string name="burmese_asr_key_hint_openai">Get a key from the OpenAI platform. It is stored encrypted with the Android Keystore.</string>
     <string name="burmese_asr_key_hint_opencode">Get a key from the OpenCode console. It is stored encrypted with the Android Keystore.</string>
+    <string name="burmese_asr_key_get_gemini">Get a free Google AI Studio API key</string>
+    <string name="burmese_asr_key_get_openai">Get an OpenAI API key</string>
+    <string name="burmese_asr_key_get_opencode">Get an OpenCode API key</string>
     <string name="burmese_asr_record">Record</string>
     <string name="burmese_asr_stop">Stop</string>
     <string name="burmese_asr_status_ready">Ready</string>

@@ -12,6 +12,7 @@
   - `OpenCodeTranscribe`: OpenCode inference endpoint ကို သုံးပါတယ်။
 - Cloud model တွေက 16 kHz mono PCM16 WAV ကို `AudioRecord` နဲ့ recording လုပ်ပြီး အသံဖိုင် size limit နဲ့ provider fallback ကို စစ်ပါတယ်။
 - API key တွေကို Android Keystore AES/GCM နဲ့ encrypt လုပ်ပြီး `CloudKeyStore` မှာ သိမ်းပါတယ်။ Key ကို log မရေးပါ။
+- Gemini/OpenAI/OpenCode ရွေးထားရင် API key controls အောက်မှာ `Get a ... API key` link ပြပြီး browser နဲ့ သက်ဆိုင်ရာ key page ကို ဖွင့်ပါတယ်။
 - Transcript ကို `TranscriptPostProcessor` နဲ့ whitespace ရှင်းပြီး Burmese punctuation ရှေ့က space ကို ဖယ်ပါတယ်။
 
 ## $\color{red}{\text{AI reply translation နှင့် speech}}$

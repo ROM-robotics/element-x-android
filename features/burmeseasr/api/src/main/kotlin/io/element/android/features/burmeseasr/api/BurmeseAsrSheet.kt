@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -182,6 +183,7 @@ private fun CloudKeyControls(
 ) {
     val hasKey = state.hasApiKey(model)
     val enabled = !state.isBusy && !state.isRecording
+    val uriHandler = LocalUriHandler.current
     val apiKeyState = rememberTextFieldState(initialText = "")
     LaunchedEffect(hasKey) {
         if (hasKey) {
@@ -243,6 +245,18 @@ private fun CloudKeyControls(
                 text = message,
                 style = ElementTheme.typography.fontBodyXsRegular,
                 color = ElementTheme.colors.textSecondary,
+            )
+        }
+        val linkLabelRes = keyGetLinkRes(model)
+        val linkUrl = keyUrl(model)
+        if (linkLabelRes != null && linkUrl != null) {
+            Text(
+                text = stringResource(linkLabelRes),
+                style = ElementTheme.typography.fontBodySmMedium,
+                color = ElementTheme.colors.textLinkExternal,
+                modifier = Modifier
+                    .clickable { uriHandler.openUri(linkUrl) }
+                    .padding(vertical = 2.dp),
             )
         }
         Text(
@@ -394,4 +408,18 @@ private fun keyHintRes(model: BurmeseAsrModel): Int = when (model) {
     BurmeseAsrModel.OpenAiTranscribe -> R.string.burmese_asr_key_hint_openai
     BurmeseAsrModel.OpenCodeTranscribe -> R.string.burmese_asr_key_hint_opencode
     BurmeseAsrModel.AndroidSpeech -> R.string.burmese_asr_key_hint_gemini
+}
+
+private fun keyGetLinkRes(model: BurmeseAsrModel): Int? = when (model) {
+    BurmeseAsrModel.GeminiTranscribe -> R.string.burmese_asr_key_get_gemini
+    BurmeseAsrModel.OpenAiTranscribe -> R.string.burmese_asr_key_get_openai
+    BurmeseAsrModel.OpenCodeTranscribe -> R.string.burmese_asr_key_get_opencode
+    BurmeseAsrModel.AndroidSpeech -> null
+}
+
+private fun keyUrl(model: BurmeseAsrModel): String? = when (model) {
+    BurmeseAsrModel.GeminiTranscribe -> "https://aistudio.google.com/apikey"
+    BurmeseAsrModel.OpenAiTranscribe -> "https://platform.openai.com/api-keys"
+    BurmeseAsrModel.OpenCodeTranscribe -> "https://opencode.ai/console"
+    BurmeseAsrModel.AndroidSpeech -> null
 }
