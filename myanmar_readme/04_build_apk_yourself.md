@@ -45,6 +45,7 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
   romrobotics/element-x-android_builder:android \
   bash -lc 'bash .docker/build_app_android_37.sh'
@@ -110,6 +111,7 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
   romrobotics/element-x-android_builder:android \
   bash -lc 'bash .docker/build_app_android_37.sh'
@@ -130,6 +132,7 @@ docker run --rm \
 | `Unable to find image` | Builder image မဆောက်ရသေးပါ — [01_how_to_build_docker_image.md](01_how_to_build_docker_image.md) အတိုင်း ဆောက်ပါ |
 | Dependency download timeout / DNS error | `docker run` မှာ `--network host` ပါမပါ စစ်ပါ |
 | `buildLogic.lock` timeout | Gradle build တစ်ခုတည်းသာ run ပါ; အရင် container ပြီးအောင်စောင့်ပါ |
+| `Process 'command 'git'' finished with non-zero exit value 128` / `generateGplayDebugBuildConfig` property `items` | `element-x-android` ရဲ့ `.git` က parent `matrix` repo ရဲ့ `.git/modules/element-x-android` ကို ညွှန်ထားလို့ container ထဲမှာ git fail ဖြစ်တာပါ။ `docker run` မှာ `-v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro"` ထည့်ပါ (ဒီ doc ထဲက command များမှာ ထည့်ပြီးသားဖြစ်ပါတယ်) |
 | `Permission denied` / output root ပိုင်နေခြင်း | `--user "$(id -u):$(id -g)"` ပါမပါ စစ်ပါ; လိုအပ်ရင် `build/` နှင့် `.docker/dl/` ကို chown လုပ်ပါ |
 | RAM မလုံလောက် / OOM | Host RAM နှင့် Docker memory ကို 8 GB အထက် ပေးပါ |
 | Build error တစ်ခုခု ထွက်နေခြင်း | အရင် `:app:assembleGplayDebug` ကို ပြန် run ပြီး error အပြည့်အစုံကို ကြည့်ပါ; လိုအပ်ရင် `build/` မဖျက်ဘဲ clean build အတွက် `GRADLE_TASK=":app:clean :app:assembleGplayDebug"` ကို သုံးပါ |

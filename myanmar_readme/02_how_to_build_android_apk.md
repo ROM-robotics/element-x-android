@@ -19,7 +19,7 @@ Android build အားလုံးကို Docker container ထဲမှာ ru
 Image ရှိမရှိ စစ်ပြီး output/cache directory များ ဖန်တီးပါ:
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 mkdir -p build/android .docker/dl/gradle-home
 docker image inspect romrobotics/element-x-android_builder:android >/dev/null \
   && echo "android image OK"
@@ -29,7 +29,7 @@ Image မရှိသေးပါက [01_how_to_build_docker_image.md](01_how_to
 အတိုင်း အရင်ဆောက်ပါ:
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 chmod +x .docker/prepare_dl.sh .docker/build_image_android_37.sh .docker/build_app_android_37.sh
 ./.docker/prepare_dl.sh
 ./.docker/build_image_android_37.sh
@@ -38,7 +38,7 @@ chmod +x .docker/prepare_dl.sh .docker/build_image_android_37.sh .docker/build_a
 ## $\color{red}{\text{2. Debug APK အမြန်ဆောက်နည်း}}$
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 STORE_FLAVOR=gplay \
 BUILD_TYPE=debug \
 GRADLE_TASK=:app:assembleGplayDebug \
@@ -53,11 +53,10 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
-  -v "$PWD/.docker/dl:/home/mr_robot/Desktop/Git/element-x-android/.docker/dl" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
-  --entrypoint /bin/bash \
   romrobotics/element-x-android_builder:android \
-  -lc 'bash .docker/build_app_android_37.sh'
+  bash -lc 'bash .docker/build_app_android_37.sh'
 ```
 
 ထွက်လာမည့် output:
@@ -84,7 +83,7 @@ docker run --rm \
 ဥပမာ — F-Droid debug APK:
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 STORE_FLAVOR=fdroid \
 BUILD_TYPE=debug \
 GRADLE_TASK=:app:assembleFdroidDebug \
@@ -99,17 +98,16 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
-  -v "$PWD/.docker/dl:/home/mr_robot/Desktop/Git/element-x-android/.docker/dl" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
-  --entrypoint /bin/bash \
   romrobotics/element-x-android_builder:android \
-  -lc 'bash .docker/build_app_android_37.sh'
+  bash -lc 'bash .docker/build_app_android_37.sh'
 ```
 
 ဥပမာ — Gplay release APK (CI ကဲ့သို့ warning များကို error အဖြစ် စစ်ခြင်း):
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 STORE_FLAVOR=gplay \
 BUILD_TYPE=release \
 GRADLE_TASK=:app:assembleGplayRelease \
@@ -124,11 +122,10 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
-  -v "$PWD/.docker/dl:/home/mr_robot/Desktop/Git/element-x-android/.docker/dl" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
-  --entrypoint /bin/bash \
   romrobotics/element-x-android_builder:android \
-  -lc 'bash .docker/build_app_android_37.sh'
+  bash -lc 'bash .docker/build_app_android_37.sh'
 ```
 
 ## $\color{red}{\text{4. Build Script ရဲ့ လုပ်ဆောင်ချက်များ}}$
@@ -153,7 +150,7 @@ Test များ run လိုပါက အထက်ပါ `docker run` command
 `GRADLE_TASK` ကို ပြောင်းပါ:
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 STORE_FLAVOR=gplay \
 BUILD_TYPE=debug \
 GRADLE_TASK=:app:testGplayDebugUnitTest \
@@ -168,11 +165,10 @@ docker run --rm \
   -e GRADLE_TASK \
   -e WARNINGS_AS_ERRORS \
   -v "$PWD:/home/mr_robot/Desktop/Git/element-x-android" \
-  -v "$PWD/.docker/dl:/home/mr_robot/Desktop/Git/element-x-android/.docker/dl" \
+  -v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro" \
   -w /home/mr_robot/Desktop/Git/element-x-android \
-  --entrypoint /bin/bash \
   romrobotics/element-x-android_builder:android \
-  -lc 'bash .docker/build_app_android_37.sh'
+  bash -lc 'bash .docker/build_app_android_37.sh'
 ```
 
 Lint/Docs TOC စစ်ရန်လည်း `GRADLE_TASK` ကို `:app:lintGplayDebug`
@@ -182,7 +178,7 @@ image ထဲမှာ `python3` ပါဝင်ပြီးသားဖြစ်
 ## $\color{red}{\text{6. Output များကို စစ်ဆေးခြင်း}}$
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 find build/android app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -printf '%p %k KB\n'
 file build/android/*.apk
 ```
@@ -195,7 +191,7 @@ AAB တစ်ခုတည်း ထွက်ပါတယ်။
 Device တစ်ခုချိတ်ထားပါက host ကနေ install လုပ်နိုင်ပါတယ်:
 
 ```bash
-cd ~/Desktop/Git/element-x-android
+cd ~/Desktop/Git/matrix/element-x-android
 adb install -r build/android/app-gplay-universal-debug.apk
 ```
 
@@ -243,6 +239,7 @@ Map, crash reporting နှင့် Element Call feature များအတွ�
 | `Could not resolve ...` / `Temporary failure in name resolution` | `docker run` command မှာ `--network host` ပါမပါ စစ်ပါ (VPN host အတွက် လိုအပ်သည်) |
 | `Timeout waiting to lock build logic queue ... .gradle/noVersion/buildLogic.lock` | `:app:assemble...` build နှစ်ခုကို တစ်ချိန်တည်း run နေခြင်း သို့မဟုတ် အရင် build/container မပြီးသေးခြင်း; `docker ps` နဲ့ စစ်ပြီး အရင် build ကို ပြီးအောင်စောင့်ပါ (သို့မဟုတ် ရပ်ပါ)၊ ပြီးမှ တစ်ခုတည်း ပြန် run ပါ |
 | `Failed to install the following SDK components: build-tools;36.0.0` / `The SDK directory is not writable (/opt/android-sdk)` | AGP 9.5.3 က default `build-tools;36.0.0` ကို ရှာနေခြင်း; Image ထဲမှာ build-tools `36.0.0` ပါပြီးသားဖြစ်အောင် `./.docker/build_image_android_37.sh` နဲ့ image ပြန် build ပါ |
+| `Process 'command 'git'' finished with non-zero exit value 128` / `Failed to calculate the value of task ':app:generateGplayDebugBuildConfig' property 'items'` | `element-x-android` သည် parent `matrix` repo ရဲ့ git submodule ဖြစ်ပြီး `.git` က `../.git/modules/element-x-android` ကို ညွှန်ထားပါတယ်။ Container ထဲမှာ parent `.git/modules` မမြင်ရင် git command 128 နဲ့ fail ဖြစ်ပါတယ်။ `docker run` command ထဲမှာ `-v "$PWD/../.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro"` ထည့်ပါ (ဒီ doc ထဲက command များမှာ ထည့်ပြီးသားဖြစ်ပါတယ်) |
 | Configuration cache error | Script နောက်မှာ `--no-configuration-cache` ထည့်ပါ၊ လိုအပ်ရင် `-Dorg.gradle.unsafe.isolated-projects=false` ပါ ထည့်ပါ |
 | Output ဖိုင်များ root ပိုင်နေတယ် | `--user "$(id -u):$(id -g)"` ထည့်ပါ သို့မဟုတ် `build/` နှင့် `.docker/dl/` ကို chown လုပ်ပါ |
 | `Could not resolve org.matrix.rustcomponents:sdk-android` | Network နှင့် Maven repository access ကို စစ်ပါ; `libraries/rustsdk/matrix-rust-sdk.aar` မရှိကြောင်း သေချာပါ |

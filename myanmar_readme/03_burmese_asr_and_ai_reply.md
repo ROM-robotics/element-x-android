@@ -56,7 +56,8 @@ docker run --rm --network host --user "$(id -u):$(id -g)" \
   -e GRADLE_USER_HOME=/home/mr_robot/Desktop/Git/element-x-android/.docker/dl/gradle-home \
   -e GRADLE_TASK=":features:burmeseasr:impl:testDebugUnitTest :features:messages:impl:compileDebugKotlin :features:messages:impl:compileDebugUnitTestKotlin :app:compileGplayDebugKotlin" \
   -v /home/mr_robot/Desktop/Git/matrix/element-x-android:/home/mr_robot/Desktop/Git/element-x-android \
-  -w /home/mr_robot/Desktop/Git/matrix/element-x-android \
+  -v /home/mr_robot/Desktop/Git/matrix/.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro \
+  -w /home/mr_robot/Desktop/Git/element-x-android \
   romrobotics/element-x-android_builder:android \
   bash -lc 'bash .docker/build_app_android_37.sh'
 ```
@@ -70,7 +71,8 @@ docker run --rm --network host --user "$(id -u):$(id -g)" \
   -e GRADLE_USER_HOME=/home/mr_robot/Desktop/Git/element-x-android/.docker/dl/gradle-home \
   -e GRADLE_TASK=":features:messages:impl:testDebugUnitTest --tests io.element.android.features.messages.impl.timeline.model.TimelineItemAiReplyTest --tests io.element.android.features.messages.impl.timeline.TimelinePresenterTest" \
   -v /home/mr_robot/Desktop/Git/matrix/element-x-android:/home/mr_robot/Desktop/Git/element-x-android \
-  -w /home/mr_robot/Desktop/Git/matrix/element-x-android \
+  -v /home/mr_robot/Desktop/Git/matrix/.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro \
+  -w /home/mr_robot/Desktop/Git/element-x-android \
   romrobotics/element-x-android_builder:android \
   bash -lc 'bash .docker/build_app_android_37.sh'
 ```
@@ -85,7 +87,8 @@ docker run --rm --network host --user "$(id -u):$(id -g)" \
   -e STORE_FLAVOR=gplay \
   -e BUILD_TYPE=debug \
   -v /home/mr_robot/Desktop/Git/matrix/element-x-android:/home/mr_robot/Desktop/Git/element-x-android \
-  -w /home/mr_robot/Desktop/Git/matrix/element-x-android \
+  -v /home/mr_robot/Desktop/Git/matrix/.git/modules:/home/mr_robot/Desktop/Git/.git/modules:ro \
+  -w /home/mr_robot/Desktop/Git/element-x-android \
   romrobotics/element-x-android_builder:android \
   bash -lc 'bash .docker/build_app_android_37.sh'
 ```
